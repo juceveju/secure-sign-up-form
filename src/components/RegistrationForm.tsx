@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SimpleCaptcha from "./SimpleCaptcha";
 import { User, Mail, Phone, MapPin, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const registrationSchema = z.object({
   firstName: z
@@ -62,12 +63,30 @@ const RegistrationForm = () => {
       return;
     }
 
-    // Simular envío
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const { data: response, error } = await supabase.functions.invoke('send-registration-email', {
+        body: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          phone: data.phone,
+          city: data.city,
+        },
+      });
 
-    console.log("Datos del registro:", data);
-    setIsSubmitted(true);
-    toast.success("¡Registro completado con éxito!");
+      if (error) {
+        console.error("Error sending email:", error);
+        toast.error("Error al enviar el registro. Por favor, inténtalo de nuevo.");
+        return;
+      }
+
+      console.log("Registration email sent:", response);
+      setIsSubmitted(true);
+      toast.success("¡Registro completado con éxito!");
+    } catch (error) {
+      console.error("Error:", error);
+      toast.error("Error al procesar el registro. Por favor, inténtalo de nuevo.");
+    }
   };
 
   const handleReset = () => {
